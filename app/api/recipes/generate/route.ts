@@ -1,0 +1,82 @@
+import { sendApiError, createApiError } from "@/lib/utils/api";
+import { GenerateRecipeRequest, GenerateRecipeResponse } from "@/types";
+import { NextResponse, NextRequest } from "next/server";
+import { generateFromClaude } from "@/lib/api/anthropic";
+
+
+export async function POST(request: NextRequest) {
+    try {
+        const body: GenerateRecipeRequest = await request.json();
+
+        if (!body.ingredients || body.ingredients.length === 0) {
+            return sendApiError(
+                createApiError('INVALID_INPUT', 'ingredients[] is required', 400)
+            )
+        }
+        // const title = `${body.ingredients[0]} Surprise Bowl`
+
+        // const response: GenerateRecipeResponse = {
+        //     recipe: {
+        //         title: `${body.ingredients[0]} Surprise Bowl`,
+        //         description: 'Quick mock recipe',
+        //         ingredients: body.ingredients,
+        //         instructions: ['Mix ingredients', 'Cook 20 minutes'],
+        //         cookTime: 20,
+        //         servings: 2
+        //     },
+        //     tokensUsed: 0
+        // }
+
+        const prompt = `Compose a JSON recipe using these ingredients: ${body.ingredients.join(', ')}.
+                        Return a valid JSON with keys: title, description, ingredients (array), instructions (array), cookTime, servings.`;
+
+        const aiResponse = await generateFromClaude(prompt)
+
+
+        type ContentBlock = NonNullable<typeof aiResponse.raw.content>[number];
+        type TextContentBlock = Extract<ContentBlock, { type: "text" }>;
+        // console.log(aiResponse.raw.content[0].text)
+        // console.log(aiResponse.raw.content)
+
+        let parsed: any;
+        try {
+            const textBlock = aiResponse.raw.content.find(
+                (block): block is TextContentBlock => block.type === 'text'
+            )
+
+            // console.log(textBlock.text)
+
+            if (!textBlock) {
+                return sendApiError(
+                    createApiError("PARSE_ERROR", "Model did not return text output.", 502)
+                )
+            }
+
+            parsed = JSON.parse(textBlock.text.replace(/```(?:json)?\s*([\s\S]*?)```/g, '$1').trim());
+            // console.log(parsed)
+        } catch (e) {
+            // console.log(e)
+            return sendApiError(createApiError('PARSE_ERROR', 'Model did not return valid JSON.', 502))
+        }
+
+        const response: GenerateRecipeResponse = {
+            recipe: {
+                title: parsed.title ?? 'Untitled Recipe',
+                description: parsed.description ?? '',
+                ingredients: parsed.ingredients ?? [],
+                instructions: parsed.instructions ?? [],
+                cookTime: parsed.cookTime ?? 30,
+                servings: parsed.servings ?? 2
+            },
+            tokensUsed: aiResponse.raw.usage.input_tokens + aiResponse.raw.usage.output_tokens
+        }
+
+        return NextResponse.json(response, { status: 200 })
+        // return {}
+    } catch (err: any) {
+        // console.log(err)
+        return sendApiError(
+            createApiError('GENERATION_ERROR', err.message ?? 'Unknown error occured', 500)
+        )
+    }
+}
