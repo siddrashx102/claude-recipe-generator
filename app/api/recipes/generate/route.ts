@@ -2,6 +2,7 @@ import { sendApiError, createApiError } from "@/lib/utils/api";
 import { GenerateRecipeRequest, GenerateRecipeResponse } from "@/types";
 import { NextResponse, NextRequest } from "next/server";
 import { generateFromClaude } from "@/lib/api/anthropic";
+import { GeneratedRecipeSchema } from "@/lib/api/recipe-schema";
 
 
 export async function POST(request: NextRequest) {
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
         // }
 
         const prompt = `Compose a JSON recipe using these ingredients: ${body.ingredients.join(', ')}.
-                        Return a valid JSON with keys: title, description, ingredients (array), instructions (array), cookTime, servings.`;
+                        Return a valid JSON with keys: title, description, ingredients (array), instructions (array), cookTime (number with unit in minutes), servings (number).`;
 
         const aiResponse = await generateFromClaude(prompt)
 
@@ -54,24 +55,35 @@ export async function POST(request: NextRequest) {
 
             parsed = JSON.parse(textBlock.text.replace(/```(?:json)?\s*([\s\S]*?)```/g, '$1').trim());
             // console.log(parsed)
+            const validated = GeneratedRecipeSchema.safeParse(parsed)
+
+            if (!validated.success) {
+                return sendApiError(
+                    createApiError("PARSE_ERROR", "Model output failed schema validation.", 502)
+                )
+            }
+
+            const recipe = validated.data;
+
+            // console.log(recipe)
+
+            const response: GenerateRecipeResponse = {
+                recipe: {
+                    title: recipe.title ?? 'Untitled Recipe',
+                    description: recipe.description ?? '',
+                    ingredients: recipe.ingredients ?? [],
+                    instructions: recipe.instructions ?? [],
+                    cookTime: recipe.cookTime ?? 30,
+                    servings: recipe.servings ?? 2
+                },
+                tokensUsed: aiResponse.raw.usage.input_tokens + aiResponse.raw.usage.output_tokens
+            }
+
+            return NextResponse.json(response, { status: 200 })
         } catch (e) {
             // console.log(e)
             return sendApiError(createApiError('PARSE_ERROR', 'Model did not return valid JSON.', 502))
         }
-
-        const response: GenerateRecipeResponse = {
-            recipe: {
-                title: parsed.title ?? 'Untitled Recipe',
-                description: parsed.description ?? '',
-                ingredients: parsed.ingredients ?? [],
-                instructions: parsed.instructions ?? [],
-                cookTime: parsed.cookTime ?? 30,
-                servings: parsed.servings ?? 2
-            },
-            tokensUsed: aiResponse.raw.usage.input_tokens + aiResponse.raw.usage.output_tokens
-        }
-
-        return NextResponse.json(response, { status: 200 })
         // return {}
     } catch (err: any) {
         // console.log(err)
