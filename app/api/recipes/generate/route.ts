@@ -3,6 +3,7 @@ import { GenerateRecipeRequest, GenerateRecipeResponse } from "@/types";
 import { NextResponse, NextRequest } from "next/server";
 import { generateFromClaude } from "@/lib/api/anthropic";
 import { GeneratedRecipeSchema } from "@/lib/api/recipe-schema";
+import { prisma } from "@/lib/db/prisma";
 
 
 export async function POST(request: NextRequest) {
@@ -65,7 +66,16 @@ export async function POST(request: NextRequest) {
 
             const recipe = validated.data;
 
-            // console.log(recipe)
+            await prisma.recipe.create({
+                data: {
+                    title: recipe.title ?? 'Untitled Recipe',
+                    description: recipe.description ?? '',
+                    ingredients: recipe.ingredients ?? [],
+                    instructions: recipe.instructions ?? [],
+                    cookTime: recipe.cookTime ?? 30,
+                    servings: recipe.servings ?? 2,
+                }
+            })
 
             const response: GenerateRecipeResponse = {
                 recipe: {
