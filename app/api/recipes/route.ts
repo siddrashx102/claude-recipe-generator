@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db/prisma'
 import { createApiError, sendApiError } from '@/lib/utils/api';
+import { requireUser } from '@/lib/auth/require-user';
 
 export async function GET(request: NextRequest) {
+    // const authHeader = request.headers.get('authorization')
+    // if (!authHeader) {
+    //     return sendApiError(
+    //         createApiError('UNAUTHORIZED', 'Missing token', 401)
+    //     )
+    // }
     try {
+        // authenticating user
+        const user = await requireUser(request)
+
         const { searchParams } = new URL(request.url)
 
         const page = Math.max((Number(searchParams.get('page') ?? '1')), 1)
@@ -38,6 +48,9 @@ export async function GET(request: NextRequest) {
             }
         );
     } catch (err: any) {
+        if (err.code === 'UNAUTHORIZED') {
+            return sendApiError(err)
+        }
         return sendApiError(
             createApiError('FETCH_RECIPES_ERROR', err?.message ?? 'Failed to fetch recipes.', 500)
         )

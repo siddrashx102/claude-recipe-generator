@@ -4,10 +4,14 @@ import { NextResponse, NextRequest } from "next/server";
 import { generateFromClaude } from "@/lib/api/anthropic";
 import { GeneratedRecipeSchema } from "@/lib/api/recipe-schema";
 import { prisma } from "@/lib/db/prisma";
+import { requireUser } from "@/lib/auth/require-user";
 
 
 export async function POST(request: NextRequest) {
     try {
+        // authenticating user
+        const user = await requireUser(request)
+
         const body: GenerateRecipeRequest = await request.json();
 
         if (!body.ingredients || body.ingredients.length === 0) {
@@ -97,6 +101,9 @@ export async function POST(request: NextRequest) {
         // return {}
     } catch (err: any) {
         // console.log(err)
+        if (err.code === 'UNAUTHORIZED') {
+            return sendApiError(err)
+        }
         return sendApiError(
             createApiError('GENERATION_ERROR', err.message ?? 'Unknown error occured', 500)
         )

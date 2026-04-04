@@ -12,6 +12,7 @@
     "@anthropic-ai/sdk": "^0.80.0",
     "@prisma/adapter-pg": "^7.6.0",
     "@prisma/client": "^7.6.0",
+    "@supabase/ssr": "^0.10.0",
     "@supabase/supabase-js": "^2.101.0",
     "@types/redis": "^4.0.10",
     "next": "16.2.1",
