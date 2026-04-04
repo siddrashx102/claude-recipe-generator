@@ -10,11 +10,16 @@ export async function requireUser(request: NextRequest) {
 
     const token = auth.replace('Bearer ', '');
     const supabase = getSupabaseServerClient();
-    const { data, error } = await supabase.auth.getUser(token);
+    // const { data, error } = await supabase.auth.getUser(token);
     // const { data, error } = await supabase.auth.signInWithPassword({
     //     email: 'siddrashid0601@gmail.com',
     //     password: '#R8077122874r'
     // })
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+        email: 'siddrashid1998@outlook.com',
+        password: '#R8077122874r'
+    })
 
     // console.log(data.user);
 

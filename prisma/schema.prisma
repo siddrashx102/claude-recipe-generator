@@ -8,6 +8,7 @@ generator client {
 
 model Recipe {
     id              String      @id @default(cuid())
+    userId          String
     title           String
     description     String
     ingredients     String[]
@@ -16,4 +17,6 @@ model Recipe {
     servings        Int
     createdAt       DateTime    @default(now())
     updatedAt       DateTime    @updatedAt
+
+    @@index([userId, createdAt])
 }

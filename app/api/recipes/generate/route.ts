@@ -72,6 +72,7 @@ export async function POST(request: NextRequest) {
 
             await prisma.recipe.create({
                 data: {
+                    userId: user.id,
                     title: recipe.title ?? 'Untitled Recipe',
                     description: recipe.description ?? '',
                     ingredients: recipe.ingredients ?? [],

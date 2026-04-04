@@ -25,11 +25,14 @@ export async function GET(request: NextRequest) {
         const [recipes, total] = await Promise.all(
             [
                 prisma.recipe.findMany({
+                    where: { userId: user.id },
                     orderBy: { createdAt: 'desc' },
                     skip,
                     take: limit
                 }),
-                prisma.recipe.count()
+                prisma.recipe.count({
+                    where: { userId: user.id }
+                })
             ]
         )
 
