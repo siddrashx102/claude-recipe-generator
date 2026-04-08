@@ -50,12 +50,23 @@ export async function GET(request: NextRequest) {
                 status: 200
             }
         );
-    } catch (err: any) {
-        if (err.code === 'UNAUTHORIZED') {
-            return sendApiError(err)
+    } catch (err: unknown) {
+        if (
+            typeof err === 'object' &&
+            err !== null &&
+            'code' in err &&
+            'message' in err &&
+            'statusCode' in err &&
+            (err as { code?: string }).code === 'UNAUTHORIZED'
+        ) {
+            return sendApiError(err as { code: string; message: string; statusCode: number })
         }
         return sendApiError(
-            createApiError('FETCH_RECIPES_ERROR', err?.message ?? 'Failed to fetch recipes.', 500)
+            createApiError(
+                'FETCH_RECIPES_ERROR',
+                err instanceof Error ? err.message : 'Failed to fetch recipes.',
+                500
+            )
         )
     }
 }
