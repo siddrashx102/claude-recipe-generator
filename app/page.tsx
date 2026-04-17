@@ -14,8 +14,8 @@ export default function Home() {
 
     const formData = new FormData(form)
     
-    console.log('Email:', formData.get("email"))
-    console.log('Password:', formData.get("password"))
+    // console.log('Email:', formData.get("email"))
+    // console.log('Password:', formData.get("password"))
 
     const { data, error } = await supabaseBrowser.auth.signInWithPassword({
       email: String(formData.get('email')),
