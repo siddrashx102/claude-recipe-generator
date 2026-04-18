@@ -67,3 +67,13 @@ const res = await fetch("/api/recipes?page=1&limit=5", {
 1. Confirm response only contains current user’s recipes.
 
 When done, say `validate scrim` and I’ll validate it in your short format.
+
+
+Payload
+{
+    "title": "Description 3",
+    "description": "Title 2",
+    "ingredients": ["int1"],
+    "cookTime": 12,
+    "servings": 12
+}

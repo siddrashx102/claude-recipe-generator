@@ -32,6 +32,8 @@ export type GenerateRecipeRequest = {
 
 export type GeneratedRecipePayload = Omit<Recipe, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
 
+export type UpdateRecipePayload = Omit<Recipe, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+
 export type GenerateRecipeResponse = {
     recipe: GeneratedRecipePayload
     tokensUsed: number
