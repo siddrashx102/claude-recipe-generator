@@ -48,14 +48,26 @@ export default function Home() {
 
   return (
     // <h1>Hello</h1>
-    <form action="/api/recipes">
-      <input id="email" name="email" type="email" />
-      <label htmlFor="email">Email</label>
+    
+    <>
+      <form action="/api/recipes">
+        <input id="email" name="email" type="email" />
+        <label htmlFor="email">Email</label>
 
-      <input id="password" name="password" type="password" />
-      <label htmlFor="password">Password</label>
+        <input id="password" name="password" type="password" />
+        <label htmlFor="password">Password</label>
 
-      <button type="button" onClick={onFetch}>Get Recipe</button>
-    </form>
+        <button type="button" onClick={onFetch}>Get Recipe</button>
+      </form>
+
+      <form action="/api/recipes/generate">
+        <input id="ingredients" type="text" />
+        <label htmlFor="ingredients">Enter ingredients (comma-separated)</label>
+
+        <button type="submit">Generate Recipe</button>
+        <br />
+        <textarea name="" id=""></textarea>
+      </form>
+    </>
   );
 }
