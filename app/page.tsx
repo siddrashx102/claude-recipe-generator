@@ -5,6 +5,12 @@ import { supabaseBrowser } from "@/lib/auth/supabase-browser";
 import { useState } from "react";
 
 export default function Home() {
+  // stores the generated recipe data
+  const [recipe, setRecipe] = useState<any>(null)
+  // tracks if we are waiting for Claude (shows "Generating...")
+  const [loading, setLoading] = useState(false)
+  // stores any error messages to display
+  const [error, setError] = useState('')
 
   async function onFetch(e: MouseEvent<HTMLButtonElement>) {
     console.log('btn clicked!')
@@ -50,13 +56,19 @@ export default function Home() {
   async function onGenerateRecipe(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()    // Stop page from reloading
 
+    // react state defaults - re-initializing
+    setError('')
+    setRecipe(null)
+    setLoading(true)
+
     // Get the ingredients from the input field
     const form = e.currentTarget
     const ingredientsInput = form.querySelector('input[id="ingredients"]') as HTMLInputElement
     const ingredients = ingredientsInput?.value || ''
 
     if (!ingredients.trim()) {
-      console.error('Please enter ingredients')
+      setError('Please enter ingredients')
+      setLoading(false)
       return
     }
 
@@ -66,7 +78,8 @@ export default function Home() {
       const token = data.session?.access_token
 
       if (!token) {
-        console.error('Not logged in')
+        setError('Not logged in')
+        setLoading(false)
         return
       }
 
@@ -82,11 +95,20 @@ export default function Home() {
         })
       })
 
-      const data2 = await res.json()
-      console.log('Generated recipe:', data2)
+      const responseData = await res.json()
+
+      if (!res.ok) {
+        setError(responseData.error?.message || 'Failed to generate recipe')
+        setLoading(false)
+        return
+      }
+
+      setRecipe(responseData.recipe)
+      setLoading(false)
 
     } catch(err) {
-      console.error('Generation failed:', err)
+      setError(err instanceof Error ? err.message : 'Something went wrong')
+      setLoading(false)
     }
   }
 
@@ -94,6 +116,7 @@ export default function Home() {
     // <h1>Hello</h1>
     
     <>
+      {/* Login Form */}
       <form action="/api/recipes">
         <input id="email" name="email" type="email" />
         <label htmlFor="email">Email</label>
@@ -104,14 +127,56 @@ export default function Home() {
         <button type="button" onClick={onFetch}>Get Recipe</button>
       </form>
 
+      <hr />
+
+      {/* Generator Form */}
       <form onSubmit={onGenerateRecipe}>
         <input id="ingredients" type="text" placeholder="e.g., chicken, rice, garlic"/>
         <label htmlFor="ingredients">Enter ingredients (comma-separated)</label>
 
-        <button type="submit">Generate Recipe</button>
-        <br />
-        <textarea id="result" readOnly></textarea>
+        <button type="submit" disabled={loading}>
+          {loading ? 'Generating...' : 'Generate Recipe'}
+        </button>
       </form>
+
+      {/* Error Message */}
+      {error && (
+        <div style={{ color: 'red', marginTop: '10px' }}>
+          <strong>Error:</strong> {error}
+        </div>
+      )}
+
+      {/* Loading State */}
+      {loading && (
+        <div style={{ marginTop: '20px', fontStyle: 'italic' }}>
+          Generating your recipe with Claude...
+        </div>
+      )}
+
+      {/* Recipe Display */}
+      {recipe && !loading && (
+        <div style={{ marginTop: '20px', border: '1px solid #ccc', padding: '15px' }}>
+          <h2>{recipe.title}</h2>
+          <p>{recipe.description}</p>
+
+          <h3>Ingredients:</h3>
+          <ul>
+            {recipe.ingredients.map((ingredient: string, i: number) => (
+              <li key={i}>{ingredient}</li>
+            ))}
+          </ul>
+
+          <h3>Instructions:</h3>
+          <ol>
+            {recipe.instructions.map((instruction: string, i: number) => (
+              <li key={i}>{instruction}</li>
+            ))}
+          </ol>
+
+          <p><strong>Cook Time:</strong> {recipe.cookTime} minutes</p>
+          <p><strong>Servings:</strong> {recipe.servings}</p>
+        </div>
+      )}
     </>
   );
 }
